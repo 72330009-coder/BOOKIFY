@@ -27,7 +27,7 @@ function AdminDashboard() {
   // GET ALL BOOKS
   const fetchBooks = async () => {
     try {
-      const response = await fetch("http://localhost:5000/books");
+      const response = await fetch("https://bookify-production-84f2fda4.up.railway.app/books");
       const data = await response.json();
 
       if (response.ok) {
@@ -109,8 +109,8 @@ function AdminDashboard() {
 
     try {
       const url = editingId
-        ? `http://localhost:5000/books/${editingId}`
-        : "http://localhost:5000/books";
+        ? `https://bookify-production-84f2fda4.up.railway.app/books/${editingId}`
+        : "https://bookify-production-84f2fda4.up.railway.app/books";
 
       const response = await fetch(url, {
         method: editingId ? "PUT" : "POST",
@@ -184,7 +184,7 @@ function AdminDashboard() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/books/${id}`,
+        `https://bookify-production-84f2fda4.up.railway.app/books/${id}`,
         {
           method: "DELETE",
 
@@ -390,7 +390,7 @@ function AdminDashboard() {
                 {/* DISPLAY UPLOADED COVER */}
                 {book.cover && (
                   <img
-                    src={`http://localhost:5000/uploads/${book.cover}`}
+                    src={`https://bookify-production-84f2fda4.up.railway.app/uploads/${book.cover}`}
                     alt={book.title}
                     style={{
                       width: "100%",

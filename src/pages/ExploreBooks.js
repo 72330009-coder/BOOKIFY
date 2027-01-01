@@ -107,7 +107,7 @@ function ExploreBooks() {
         setLoading(true);
         setError("");
 
-        const response = await fetch("http://localhost:5000/books");
+        const response = await fetch("https://bookify-production-84f2fda4.up.railway.app/books");
 
         if (!response.ok) {
           throw new Error("Unable to load books from the server.");

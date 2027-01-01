@@ -89,7 +89,7 @@ function BookDetails() {
     try {
 
       const response = await fetch(
-        "http://localhost:5000/borrowings",
+        "https://bookify-production-84f2fda4.up.railway.app/borrowings",
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -146,7 +146,7 @@ function BookDetails() {
     try {
 
       const response = await fetch(
-        `http://localhost:5000/reviews/${selectedBook.id}`
+        `https://bookify-production-84f2fda4.up.railway.app/reviews/${selectedBook.id}`
       );
 
       const data = await response.json();
@@ -183,7 +183,7 @@ function BookDetails() {
     try {
 
       const response = await fetch(
-        "http://localhost:5000/reading-progress",
+        "https://bookify-production-84f2fda4.up.railway.app/reading-progress",
         {
           method: "GET",
           headers: {
@@ -236,7 +236,7 @@ function BookDetails() {
       setProgressLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/reading-progress",
+        "https://bookify-production-84f2fda4.up.railway.app/reading-progress",
         {
           method: "POST",
           headers: {
@@ -327,7 +327,7 @@ function BookDetails() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/borrowings",
+        "https://bookify-production-84f2fda4.up.railway.app/borrowings",
         {
           method: "POST",
           headers: {
@@ -383,7 +383,7 @@ function BookDetails() {
       setLoading(true);
 
       const response = await fetch(
-        `http://localhost:5000/borrowings/return/${borrowingId}`,
+        `https://bookify-production-84f2fda4.up.railway.app/borrowings/return/${borrowingId}`,
         {
           method: "PUT",
           headers: {
@@ -463,7 +463,7 @@ function BookDetails() {
       setReviewLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/reviews",
+        "https://bookify-production-84f2fda4.up.railway.app/reviews",
         {
           method: "POST",
           headers: {
@@ -546,7 +546,7 @@ function BookDetails() {
       setEditLoading(true);
 
       const response = await fetch(
-        `http://localhost:5000/reviews/${editingReviewId}`,
+        `https://bookify-production-84f2fda4.up.railway.app/reviews/${editingReviewId}`,
         {
           method: "PUT",
           headers: {
@@ -606,7 +606,7 @@ function BookDetails() {
       setDeletingReviewId(reviewId);
 
       const response = await fetch(
-        `http://localhost:5000/reviews/${reviewId}`,
+        `https://bookify-production-84f2fda4.up.railway.app/reviews/${reviewId}`,
         {
           method: "DELETE",
           headers: {

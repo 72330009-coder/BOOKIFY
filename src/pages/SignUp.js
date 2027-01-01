@@ -39,7 +39,7 @@ function SignUp() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/auth/register",
+        "https://bookify-production-84f2fda4.up.railway.app/auth/register",
         {
           method: "POST",
           headers: {
