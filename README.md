@@ -1,108 +1,205 @@
-BOOKIFY – Digital Library Platform
+# 📖 BOOKIFY – Digital Library Platform
 
-Project Description
+## Project Description
 
-BOOKIFY is a digital library platform developed using React.js. It helps users discover books, explore different authors, and manage their personal reading library in one place.
+BOOKIFY is a full-stack digital library platform developed as part of CSCI426 – Advanced Web Programming.
 
-The platform provides a simple and user-friendly experience for readers.
+The platform allows users to discover books, borrow available books, manage their personal libraries, create wishlists, write reviews, and track their reading progress.
 
-Technologies Used
+BOOKIFY uses a React frontend, a Node.js and Express backend, and a MySQL database to provide a dynamic and interactive library experience.
 
+## Technologies Used
+
+### Frontend
 - React.js
 - JavaScript
 - HTML5
 - CSS3
 - React Router
+- Axios
+
+### Backend
+- Node.js
+- Express.js
+- MySQL
+- MySQL2
+- JSON Web Tokens (JWT)
+- bcryptjs
+- Multer
+- dotenv
+- CORS
+
+### Development and Deployment
 - Git and GitHub
+- GitHub Pages
+- Render
+- Railway MySQL
 
-Main Features
+## Main Features
 
-- Browse and discover books.
-- Search for books by title, author, or category.
+### User Authentication
+- User registration and login.
+- Password hashing using bcryptjs.
+- JWT-based authentication.
+- Role-Based Access Control (RBAC).
+
+### Book Management
+- Browse and search books.
 - Filter books by category and rating.
-- View detailed information about each book.
+- View detailed book information.
+- Add, edit, and delete books through the Admin Dashboard.
+- Upload book cover images.
+- Manage book availability and copies.
+
+### Borrowing System
 - Borrow available books.
-- Add and remove books from the wishlist.
-- Manage borrowed books in My Library.
-- Track reading progress and reading goals.
-- Rate and review books.
+- Return borrowed books.
+- Track borrowing information.
 
-Website Pages
+### Reviews and Ratings
+- Submit book reviews.
+- Edit and delete personal reviews.
+- Display book ratings.
 
-1. Home Page
+### Personal Library
+- Manage borrowed books.
+- Add and remove wishlist books.
+- Track reading progress.
+- Set reading goals.
 
-Introduces BOOKIFY and displays featured books and the platform's main features.
+### Admin Dashboard
+- Manage the book collection.
+- Add new books with cover images.
+- Edit book information.
+- Delete books.
+- Manage availability and copies.
 
-2. Explore Books
+## Database Design
 
-Allows users to browse the book collection, search for books, and use filters.
+BOOKIFY uses a MySQL relational database.
 
-3. Book Details
+The database contains seven main tables:
 
-Displays information about a selected book, including its title, author, rating, description, and availability.
+1. users
+2. books
+3. borrowings
+4. reviews
+5. wishlist
+6. reading_progress
+7. reading_goals
 
-4. My Library
+Foreign keys and relationships connect the tables and maintain data consistency.
 
-Allows users to manage their borrowed books, wishlist, and reading activity.
+## Website Pages
 
-5. Login and Sign Up
+1. **Home:** Introduces BOOKIFY and displays featured content.
+2. **Explore Books:** Allows users to browse, search, and filter books.
+3. **Book Details:** Displays detailed information and reviews.
+4. **My Library:** Manages borrowed books, wishlist, and reading activity.
+5. **Login and Sign Up:** Handles user authentication.
+6. **Admin Dashboard:** Allows administrators to manage books.
 
-Provides user interface pages for logging in and creating an account.
+## Screenshots
 
-Screenshots
+The repository includes screenshots demonstrating the BOOKIFY interface.
 
-Home Page
+- Home Page
+- Explore Books
+- Book Details
+- My Library
 
-"BOOKIFY Home Page" (src/BOOKIFY_Home.png)
+## Installation and Setup
 
-Explore Books
+### Prerequisites
+- Node.js and npm
+- MySQL
+- Git
 
-"BOOKIFY Explore Books" (src/BOOKIFY_Explore_Books.png)
+### 1. Clone the repository
 
-Book Details
-
-"BOOKIFY Book Details" (src/BOOKIFY_Book_Details.png)
-
-My Library
-
-"BOOKIFY My Library" (src/BOOKIFY_My_Library.png)
-
-Installation and Setup
-
-Follow these steps to run the project locally.
-
-1. Clone the repository
-
+```bash
 git clone https://github.com/72330009-coder/BOOKIFY.git
+```
 
-2. Open the project folder
+### 2. Open the project directory
 
+```bash
 cd BOOKIFY
+```
 
-3. Install dependencies
+### 3. Install frontend dependencies
 
+```bash
 npm install
+```
 
-4. Start the development server
+### 4. Install backend dependencies
 
+```bash
+cd server
+npm install
+```
+
+### 5. Configure environment variables
+
+Create a `.env` file inside the server folder and configure:
+
+```env
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=bookify
+DB_PORT=3306
+JWT_SECRET=your_private_secret
+PORT=5000
+```
+
+Use your own local MySQL credentials. Never upload the `.env` file to GitHub.
+
+### 6. Start the backend
+
+From the server folder:
+
+```bash
 npm start
+```
 
-5. Open the website
+### 7. Start the frontend
 
-Open your browser and visit:
+Open another terminal in the main project directory and run:
+
+```bash
+npm start
+```
+
+Open your browser at:
 
 http://localhost:3000
 
-GitHub Repository
+## Deployment Links
 
-"BOOKIFY – GitHub Repository" (https://github.com/72330009-coder/BOOKIFY)
+**Live Website:**
 
-Project Information
+https://72330009-coder.github.io/BOOKIFY/
 
-Project Name: BOOKIFY – Digital Library Platform
+**Backend API:**
 
-Course: CSCI426 – Advanced Web Programming
+https://bookify-api-d1rf.onrender.com/
 
-Instructor: Ghadir M Khalil
+**GitHub Repository:**
 
-Student: Rana Sweid
+https://github.com/72330009-coder/BOOKIFY
+
+## Project Information
+
+- **Project Name:** BOOKIFY – Digital Library Platform
+- **Course:** CSCI426 – Advanced Web Programming
+- **Instructor:** Ghadir M Khalil
+- **Student:** Rana Sweid
+- **Project Type:** Individual Project
+
+## Conclusion
+
+BOOKIFY demonstrates the development of a full-stack web application using modern frontend and backend technologies.
+
+The project integrates database management, authentication, authorization, CRUD operations, image uploads, and deployment to provide a complete digital library experience.
