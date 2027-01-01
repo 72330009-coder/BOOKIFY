@@ -39,7 +39,7 @@ function SignUp() {
       setLoading(true);
 
       const response = await fetch(
-        "https://bookify-production-84f2fda4.up.railway.app/auth/register",
+        "https://bookify-api-d1rf.onrender.com/auth/register",
         {
           method: "POST",
           headers: {

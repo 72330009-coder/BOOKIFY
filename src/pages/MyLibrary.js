@@ -37,7 +37,7 @@ function MyLibrary() {
 
         // GET ALL BOOKS
         const booksResponse = await fetch(
-          "https://bookify-production-84f2fda4.up.railway.app/books"
+          "https://bookify-api-d1rf.onrender.com/books"
         );
 
         if (!booksResponse.ok) {
@@ -52,7 +52,7 @@ function MyLibrary() {
 
         // GET BORROWED BOOKS
         const borrowingResponse = await fetch(
-          "https://bookify-production-84f2fda4.up.railway.app/borrowings",
+          "https://bookify-api-d1rf.onrender.com/borrowings",
           { headers }
         );
 
@@ -78,7 +78,7 @@ function MyLibrary() {
 
         // GET WISHLIST
         const wishlistResponse = await fetch(
-          "https://bookify-production-84f2fda4.up.railway.app/wishlist",
+          "https://bookify-api-d1rf.onrender.com/wishlist",
           { headers }
         );
 
@@ -104,7 +104,7 @@ function MyLibrary() {
 
         // GET READING GOAL
         const goalResponse = await fetch(
-          "https://bookify-production-84f2fda4.up.railway.app/reading-goal",
+          "https://bookify-api-d1rf.onrender.com/reading-goal",
           { headers }
         );
 
@@ -146,7 +146,7 @@ function MyLibrary() {
       setSavingGoal(true);
 
       const response = await fetch(
-        "https://bookify-production-84f2fda4.up.railway.app/reading-goal",
+        "https://bookify-api-d1rf.onrender.com/reading-goal",
         {
           method: "POST",
           headers: {

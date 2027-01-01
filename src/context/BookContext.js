@@ -33,7 +33,7 @@ export function BookProvider({ children }) {
     }
 
     try {
-      const response = await fetch("https://bookify-production-84f2fda4.up.railway.app/wishlist", {
+      const response = await fetch("https://bookify-api-d1rf.onrender.com/wishlist", {
         method: "GET",
         headers: {
           Authorization: `Bearer ${token}`
@@ -74,7 +74,7 @@ export function BookProvider({ children }) {
       throw new Error("Please login to use your wishlist.");
     }
 
-    const response = await fetch("https://bookify-production-84f2fda4.up.railway.app/wishlist", {
+    const response = await fetch("https://bookify-api-d1rf.onrender.com/wishlist", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -104,7 +104,7 @@ export function BookProvider({ children }) {
     }
 
     const response = await fetch(
-      `https://bookify-production-84f2fda4.up.railway.app/wishlist/${bookId}`,
+      `https://bookify-api-d1rf.onrender.com/wishlist/${bookId}`,
       {
         method: "DELETE",
         headers: {
