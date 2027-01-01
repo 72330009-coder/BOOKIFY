@@ -1,29 +1,92 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../styles/SignUp.css";
 
 function SignUp() {
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = "Sign Up | BOOKIFY";
   }, []);
 
-  function handleSignUp(e) {
+  // REGISTER USER USING BACKEND
+  async function handleSignUp(e) {
+
     e.preventDefault();
 
-    if (name === "" || email === "" || password === "") {
+    if (
+      name.trim() === "" ||
+      email.trim() === "" ||
+      password === ""
+    ) {
       alert("Please fill in all fields.");
       return;
     }
 
-    alert("Account created successfully!");
+    if (password.length < 6) {
+      alert("Password must contain at least 6 characters.");
+      return;
+    }
+
+    try {
+
+      setLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/auth/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            password
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Account registration failed!"
+        );
+      }
+
+      alert("Account created successfully! Please login.");
+
+      // CLEAR FORM
+      setName("");
+      setEmail("");
+      setPassword("");
+
+      // GO TO LOGIN PAGE
+      navigate("/login");
+
+    } catch (error) {
+
+      alert(error.message);
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
   }
 
   return (
+
     <div className="signup-page">
+
       <div className="signup-card">
 
         <div className="signup-icon">📖</div>
@@ -37,34 +100,51 @@ function SignUp() {
         <form onSubmit={handleSignUp}>
 
           <label>Full Name</label>
+
           <input
             type="text"
             placeholder="Enter your full name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            required
           />
 
+
           <label>Email Address</label>
+
           <input
             type="email"
             placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            required
           />
 
+
           <label>Password</label>
+
           <input
             type="password"
             placeholder="Create a password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            minLength={6}
+            required
           />
 
-          <button type="submit" className="signup-submit">
-            Sign Up
+
+          <button
+            type="submit"
+            className="signup-submit"
+            disabled={loading}
+          >
+
+            {loading ? "Creating Account..." : "Sign Up"}
+
           </button>
 
         </form>
+
 
         <p className="signup-switch">
           Already have an account?
@@ -72,8 +152,11 @@ function SignUp() {
         </p>
 
       </div>
+
     </div>
+
   );
+
 }
 
 export default SignUp;

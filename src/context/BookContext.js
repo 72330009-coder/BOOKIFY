@@ -1,4 +1,4 @@
-import React, { createContext, useState } from "react";
+import React, { createContext, useState, useEffect } from "react";
 
 export const BookContext = createContext();
 
@@ -22,8 +22,108 @@ export function BookProvider({ children }) {
   // READING GOAL
   const [readingGoal, setReadingGoal] = useState(5);
 
-  const value = {
 
+  // GET WISHLIST FROM BACKEND
+  const refreshWishlist = async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setWishlist([]);
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:5000/wishlist", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to retrieve wishlist.");
+      }
+
+      const data = await response.json();
+
+      setWishlist(data.map((book) => Number(book.id)));
+
+    } catch (error) {
+      console.error("Wishlist loading error:", error);
+    }
+  };
+
+
+  // LOAD WISHLIST WHEN APPLICATION STARTS
+  useEffect(() => {
+    refreshWishlist();
+
+    window.addEventListener("authChanged", refreshWishlist);
+
+    return () => {
+      window.removeEventListener("authChanged", refreshWishlist);
+    };
+  }, []);
+
+
+  // ADD BOOK TO DATABASE WISHLIST
+  const addBookToWishlist = async (bookId) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      throw new Error("Please login to use your wishlist.");
+    }
+
+    const response = await fetch("http://localhost:5000/wishlist", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        book_id: bookId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok && response.status !== 409) {
+      throw new Error(data.message || "Could not add book.");
+    }
+
+    await refreshWishlist();
+  };
+
+
+  // REMOVE BOOK FROM DATABASE WISHLIST
+  const removeBookFromWishlist = async (bookId) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      throw new Error("Please login to use your wishlist.");
+    }
+
+    const response = await fetch(
+      `http://localhost:5000/wishlist/${bookId}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Could not remove book.");
+    }
+
+    await refreshWishlist();
+  };
+
+
+  const value = {
     selectedBook,
     setSelectedBook,
 
@@ -40,9 +140,13 @@ export function BookProvider({ children }) {
     setReadingProgress,
 
     readingGoal,
-    setReadingGoal
+    setReadingGoal,
 
+    refreshWishlist,
+    addBookToWishlist,
+    removeBookFromWishlist
   };
+
 
   return (
     <BookContext.Provider value={value}>

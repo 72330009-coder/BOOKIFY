@@ -10,6 +10,7 @@ import BookDetails from "./pages/BookDetails";
 import MyLibrary from "./pages/MyLibrary";
 import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
+import AdminDashboard from "./pages/AdminDashboard";
 
 import { BookProvider } from "./context/BookContext";
 
@@ -26,6 +27,9 @@ function App() {
           <Route path="/my-library" element={<MyLibrary />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
+
+          {/* ADMIN DASHBOARD */}
+          <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
 
         <Footer />

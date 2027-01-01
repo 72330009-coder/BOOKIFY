@@ -1,133 +1,644 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, {
+  useState,
+  useEffect,
+  useContext,
+  useCallback
+} from "react";
+
 import { Link } from "react-router-dom";
 import { BookContext } from "../context/BookContext";
 import "../styles/BookDetails.css";
 
 function BookDetails() {
 
-  // GET DATA FROM CONTEXT
   const {
     selectedBook,
     wishlist,
-    setWishlist,
-    borrowedBooks,
+    addBookToWishlist,
+    removeBookFromWishlist,
     setBorrowedBooks,
     reviewsByBook,
     setReviewsByBook
   } = useContext(BookContext);
 
-
-  // BORROWING STATE
+  // BORROWING STATES
   const [isBorrowed, setIsBorrowed] = useState(false);
+  const [borrowingId, setBorrowingId] = useState(null);
+  const [loading, setLoading] = useState(false);
 
+  // READING PROGRESS STATES
+  const [readingProgress, setReadingProgress] = useState(0);
+  const [progressLoading, setProgressLoading] = useState(false);
 
-  // NEW REVIEW STATES
+  // REVIEW STATES
   const [newReview, setNewReview] = useState("");
   const [newRating, setNewRating] = useState(5);
+  const [reviewLoading, setReviewLoading] = useState(false);
 
+  // EDIT REVIEW STATES
+  const [editingReviewId, setEditingReviewId] = useState(null);
+  const [editedComment, setEditedComment] = useState("");
+  const [editedRating, setEditedRating] = useState(5);
+  const [editLoading, setEditLoading] = useState(false);
 
-  // GET REVIEWS FOR THE SELECTED BOOK
+  // DELETE REVIEW STATE
+  const [deletingReviewId, setDeletingReviewId] = useState(null);
+
+  // GET CURRENT USER ID
+  function getCurrentUserId() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) return null;
+
+    try {
+
+      const payload = JSON.parse(
+        atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+      );
+
+      return Number(payload.id);
+
+    } catch (error) {
+
+      console.error("Could not read user information:", error);
+      return null;
+
+    }
+  }
+
+  const currentUserId = getCurrentUserId();
+
+  // GET REVIEWS
   const reviews = selectedBook
     ? reviewsByBook[selectedBook.id] || []
     : [];
 
+  // LOAD BORROWINGS
+  const loadBorrowings = useCallback(async () => {
 
-  // PAGE TITLE AND BORROWING STATUS
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setBorrowedBooks([]);
+      setIsBorrowed(false);
+      setBorrowingId(null);
+      return;
+    }
+
+    try {
+
+      const response = await fetch(
+        "http://localhost:5000/borrowings",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not load borrowings.");
+      }
+
+      const activeBorrowings = data.filter(
+        (borrowing) => borrowing.status === "borrowed"
+      );
+
+      setBorrowedBooks(
+        activeBorrowings.map((borrowing) =>
+          Number(borrowing.book_id)
+        )
+      );
+
+      if (selectedBook) {
+
+        const currentBorrowing = activeBorrowings.find(
+          (borrowing) =>
+            Number(borrowing.book_id) === Number(selectedBook.id)
+        );
+
+        setIsBorrowed(Boolean(currentBorrowing));
+
+        setBorrowingId(
+          currentBorrowing ? currentBorrowing.id : null
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error("Borrowings error:", error);
+      alert(error.message);
+
+    }
+
+  }, [selectedBook, setBorrowedBooks]);
+
+
+  // LOAD REVIEWS
+  const loadReviews = useCallback(async () => {
+
+    if (!selectedBook) return;
+
+    try {
+
+      const response = await fetch(
+        `http://localhost:5000/reviews/${selectedBook.id}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not load reviews.");
+      }
+
+      setReviewsByBook((previousReviews) => ({
+        ...previousReviews,
+        [selectedBook.id]: data
+      }));
+
+    } catch (error) {
+
+      console.error("Reviews loading error:", error);
+      alert(error.message);
+
+    }
+
+  }, [selectedBook, setReviewsByBook]);
+
+
+  // LOAD READING PROGRESS
+  const loadReadingProgress = useCallback(async () => {
+
+    const token = localStorage.getItem("token");
+
+    if (!token || !selectedBook) {
+      setReadingProgress(0);
+      return;
+    }
+
+    try {
+
+      const response = await fetch(
+        "http://localhost:5000/reading-progress",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Could not load reading progress."
+        );
+      }
+
+      const currentProgress = data.find(
+        (item) =>
+          Number(item.book_id) === Number(selectedBook.id)
+      );
+
+      setReadingProgress(
+        currentProgress
+          ? Number(currentProgress.progress)
+          : 0
+      );
+
+    } catch (error) {
+
+      console.error("Reading progress error:", error);
+      alert(error.message);
+
+    }
+
+  }, [selectedBook]);
+
+
+  // SAVE READING PROGRESS
+  async function handleSaveProgress() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login to save your reading progress.");
+      return;
+    }
+
+    try {
+
+      setProgressLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/reading-progress",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            book_id: selectedBook.id,
+            progress: Number(readingProgress)
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Could not save reading progress."
+        );
+      }
+
+      alert("Your reading progress was saved successfully!");
+
+      await loadReadingProgress();
+
+    } catch (error) {
+
+      alert(error.message);
+
+    } finally {
+
+      setProgressLoading(false);
+
+    }
+
+  }
+
+
+  // PAGE TITLE AND LOAD DATA
   useEffect(() => {
 
     if (selectedBook) {
 
       document.title = `${selectedBook.title} | BOOKIFY`;
 
-      setIsBorrowed(
-        borrowedBooks.includes(selectedBook.id)
+      setNewReview("");
+      setNewRating(5);
+      setEditingReviewId(null);
+
+      setReadingProgress(0);
+
+      loadBorrowings();
+      loadReviews();
+      loadReadingProgress();
+
+    }
+
+  }, [
+    selectedBook,
+    loadBorrowings,
+    loadReviews,
+    loadReadingProgress
+  ]);
+
+
+  // BORROW BOOK
+  async function handleBorrow() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login before borrowing a book.");
+      return;
+    }
+
+    if (!selectedBook || isBorrowed) return;
+
+    if (
+      Number(selectedBook.copies) <= 0 ||
+      !selectedBook.available
+    ) {
+      alert("This book is currently unavailable.");
+      return;
+    }
+
+    try {
+
+      setLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/borrowings",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            book_id: selectedBook.id
+          })
+        }
       );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not borrow this book.");
+      }
+
+      alert("Congratulations! You borrowed this book!");
+
+      await loadBorrowings();
+
+    } catch (error) {
+
+      alert(error.message);
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
+  }
+
+
+  // RETURN BOOK
+  async function handleReturn() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login first.");
+      return;
+    }
+
+    if (!borrowingId) {
+      alert("Borrowing record not found.");
+      return;
+    }
+
+    try {
+
+      setLoading(true);
+
+      const response = await fetch(
+        `http://localhost:5000/borrowings/return/${borrowingId}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not return this book.");
+      }
+
+      alert("Book returned successfully!");
+
+      await loadBorrowings();
+
+    } catch (error) {
+
+      alert(error.message);
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
+  }
+
+
+  // WISHLIST
+  async function handleWishlist() {
+
+    try {
+
+      if (wishlist.includes(Number(selectedBook.id))) {
+
+        await removeBookFromWishlist(selectedBook.id);
+        alert("Book removed from your wishlist!");
+
+      } else {
+
+        await addBookToWishlist(selectedBook.id);
+        alert("Book added to your wishlist!");
+
+      }
+
+    } catch (error) {
+
+      alert(error.message);
+
+    }
+
+  }
+
+
+  // ADD REVIEW
+  async function handleAddReview(e) {
+
+    e.preventDefault();
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login before submitting a review.");
+      return;
+    }
+
+    if (newReview.trim() === "") {
+      alert("Please write your review first.");
+      return;
+    }
+
+    try {
+
+      setReviewLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/reviews",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            book_id: selectedBook.id,
+            rating: Number(newRating),
+            comment: newReview.trim()
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not submit your review.");
+      }
+
+      alert("Your review was submitted successfully!");
 
       setNewReview("");
       setNewRating(5);
 
-    }
+      await loadReviews();
 
-  }, [selectedBook, borrowedBooks]);
+    } catch (error) {
 
+      alert(error.message);
 
-  // BORROW BOOK FUNCTION
-  function handleBorrow() {
+    } finally {
 
-    if (
-      selectedBook &&
-      selectedBook.available &&
-      selectedBook.copies > 0 &&
-      !isBorrowed
-    ) {
-
-      setBorrowedBooks([
-        ...borrowedBooks,
-        selectedBook.id
-      ]);
-
-      setIsBorrowed(true);
+      setReviewLoading(false);
 
     }
 
   }
 
 
-  // WISHLIST FUNCTION
-  function handleWishlist() {
+  // START EDITING REVIEW
+  function handleStartEdit(review) {
 
-    if (wishlist.includes(selectedBook.id)) {
-
-      setWishlist(
-        wishlist.filter((id) => id !== selectedBook.id)
-      );
-
-    } else {
-
-      setWishlist([
-        ...wishlist,
-        selectedBook.id
-      ]);
-
-    }
+    setEditingReviewId(review.id);
+    setEditedComment(review.comment || "");
+    setEditedRating(Number(review.rating));
 
   }
 
 
-  // ADD REVIEW FUNCTION
-  function handleAddReview(e) {
+  // CANCEL EDITING
+  function handleCancelEdit() {
+
+    setEditingReviewId(null);
+    setEditedComment("");
+    setEditedRating(5);
+
+  }
+
+
+  // UPDATE REVIEW
+  async function handleUpdateReview(e) {
 
     e.preventDefault();
 
-    if (newReview.trim() === "") {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login first.");
       return;
     }
 
-    const review = {
-      id: Date.now(),
-      name: "You",
-      rating: Number(newRating),
-      comment: newReview
-    };
+    if (editedComment.trim() === "") {
+      alert("Please write your review.");
+      return;
+    }
 
-    setReviewsByBook({
+    try {
 
-      ...reviewsByBook,
+      setEditLoading(true);
 
-      [selectedBook.id]: [
-        ...reviews,
-        review
-      ]
+      const response = await fetch(
+        `http://localhost:5000/reviews/${editingReviewId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            rating: Number(editedRating),
+            comment: editedComment.trim()
+          })
+        }
+      );
 
-    });
+      const data = await response.json();
 
-    setNewReview("");
-    setNewRating(5);
+      if (!response.ok) {
+        throw new Error(data.message || "Could not update your review.");
+      }
+
+      alert("Your review was updated successfully!");
+
+      handleCancelEdit();
+
+      await loadReviews();
+
+    } catch (error) {
+
+      alert(error.message);
+
+    } finally {
+
+      setEditLoading(false);
+
+    }
 
   }
 
 
-  // CHECK IF A BOOK IS SELECTED
+  // DELETE REVIEW
+  async function handleDeleteReview(reviewId) {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login first.");
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this review?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+
+      setDeletingReviewId(reviewId);
+
+      const response = await fetch(
+        `http://localhost:5000/reviews/${reviewId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not delete your review.");
+      }
+
+      alert("Your review was deleted successfully!");
+
+      await loadReviews();
+
+    } catch (error) {
+
+      alert(error.message);
+
+    } finally {
+
+      setDeletingReviewId(null);
+
+    }
+
+  }
+
+
+  // CHECK SELECTED BOOK
   if (!selectedBook) {
 
     return (
@@ -136,7 +647,9 @@ function BookDetails() {
 
         <h1>No Book Selected</h1>
 
-        <p>Please choose a book from our collection first.</p>
+        <p>
+          Please choose a book from our collection first.
+        </p>
 
         <Link to="/explore" className="details-button">
           Explore Books
@@ -149,23 +662,21 @@ function BookDetails() {
   }
 
 
-  // WISHLIST STATUS
-  const isWishlisted = wishlist.includes(selectedBook.id);
+  const isWishlisted = wishlist.includes(
+    Number(selectedBook.id)
+  );
 
-
-  // AVAILABLE COPIES
-  const remainingCopies =
-    selectedBook.copies - (isBorrowed ? 1 : 0);
+  const remainingCopies = Math.max(
+    0,
+    Number(selectedBook.copies) - (isBorrowed ? 1 : 0)
+  );
 
 
   return (
 
     <div className="book-details-page">
 
-      {/* PAGE TITLE */}
-
       <h1>Book Details</h1>
-
 
       {/* BOOK INFORMATION */}
 
@@ -208,26 +719,25 @@ function BookDetails() {
 
           <p>
             <strong>Availability:</strong>{" "}
-
             {remainingCopies > 0
               ? `${remainingCopies} copies available`
               : "Currently Unavailable"}
-
           </p>
 
-
-          {/* BORROW BUTTON */}
 
           <button
             className="borrow-button"
             onClick={handleBorrow}
             disabled={
+              loading ||
               isBorrowed ||
               remainingCopies === 0
             }
           >
 
-            {isBorrowed
+            {loading
+              ? "Please wait..."
+              : isBorrowed
               ? "✓ Book Borrowed"
               : remainingCopies === 0
               ? "Currently Unavailable"
@@ -236,7 +746,22 @@ function BookDetails() {
           </button>
 
 
-          {/* WISHLIST BUTTON */}
+          {isBorrowed && (
+
+            <button
+              className="borrow-button"
+              onClick={handleReturn}
+              disabled={loading}
+            >
+
+              {loading
+                ? "Please wait..."
+                : "↩ Return Book"}
+
+            </button>
+
+          )}
+
 
           <button
             className="wishlist-button"
@@ -249,8 +774,6 @@ function BookDetails() {
 
           </button>
 
-
-          {/* SUCCESS MESSAGE */}
 
           {isBorrowed && (
 
@@ -265,6 +788,83 @@ function BookDetails() {
       </div>
 
 
+      {/* READING PROGRESS SECTION */}
+
+      <section className="reading-progress-section">
+
+        <h2>📖 My Reading Progress</h2>
+
+        <p>
+          Keep track of how much of this book you have finished.
+        </p>
+
+        <h3>{readingProgress}% Completed</h3>
+
+        <div
+          style={{
+            width: "100%",
+            height: "18px",
+            backgroundColor: "#e5e5e5",
+            borderRadius: "20px",
+            overflow: "hidden",
+            marginBottom: "20px"
+          }}
+        >
+
+          <div
+            style={{
+              width: `${readingProgress}%`,
+              height: "100%",
+              backgroundColor: "#d4af37",
+              borderRadius: "20px",
+              transition: "width 0.3s ease"
+            }}
+          />
+
+        </div>
+
+        <label htmlFor="readingProgress">
+          Update your reading progress:
+        </label>
+
+        <input
+          id="readingProgress"
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value={readingProgress}
+          onChange={(e) =>
+            setReadingProgress(Number(e.target.value))
+          }
+          style={{
+            width: "100%",
+            cursor: "pointer",
+            margin: "15px 0"
+          }}
+        />
+
+        <p>
+          {readingProgress === 100
+            ? "🎉 Congratulations! You finished this book!"
+            : `${readingProgress}% of the book completed.`}
+        </p>
+
+        <button
+          className="borrow-button"
+          onClick={handleSaveProgress}
+          disabled={progressLoading}
+        >
+
+          {progressLoading
+            ? "Saving..."
+            : "Save Reading Progress"}
+
+        </button>
+
+      </section>
+
+
       {/* REVIEWS SECTION */}
 
       <section className="reviews-section">
@@ -276,23 +876,108 @@ function BookDetails() {
         </p>
 
 
-        {/* DISPLAY REVIEWS */}
-
         <div className="reviews-list">
 
           {reviews.length > 0 ? (
 
             reviews.map((review) => (
 
-              <div className="review-card" key={review.id}>
+              <div
+                className="review-card"
+                key={review.id}
+              >
 
                 <h3>{review.name}</h3>
 
-                <p className="review-stars">
-                  {"⭐".repeat(review.rating)}
-                </p>
+                {editingReviewId === review.id ? (
 
-                <p>{review.comment}</p>
+                  <form onSubmit={handleUpdateReview}>
+
+                    <label>Edit Rating</label>
+
+                    <select
+                      value={editedRating}
+                      onChange={(e) =>
+                        setEditedRating(Number(e.target.value))
+                      }
+                    >
+
+                      <option value={5}>⭐⭐⭐⭐⭐ - Excellent</option>
+                      <option value={4}>⭐⭐⭐⭐ - Very Good</option>
+                      <option value={3}>⭐⭐⭐ - Good</option>
+                      <option value={2}>⭐⭐ - Fair</option>
+                      <option value={1}>⭐ - Poor</option>
+
+                    </select>
+
+                    <label>Edit Your Review</label>
+
+                    <textarea
+                      value={editedComment}
+                      onChange={(e) =>
+                        setEditedComment(e.target.value)
+                      }
+                      required
+                    />
+
+                    <button
+                      type="submit"
+                      disabled={editLoading}
+                    >
+                      {editLoading
+                        ? "Saving..."
+                        : "Save Changes"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCancelEdit}
+                      disabled={editLoading}
+                    >
+                      Cancel
+                    </button>
+
+                  </form>
+
+                ) : (
+
+                  <>
+
+                    <p className="review-stars">
+                      {"⭐".repeat(Number(review.rating))}
+                    </p>
+
+                    <p>{review.comment}</p>
+
+                    {currentUserId !== null &&
+                      Number(review.user_id) === currentUserId && (
+
+                        <div className="review-actions">
+
+                          <button
+                            type="button"
+                            onClick={() => handleStartEdit(review)}
+                          >
+                            ✏️ Edit Review
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReview(review.id)}
+                            disabled={deletingReviewId === review.id}
+                          >
+                            {deletingReviewId === review.id
+                              ? "Deleting..."
+                              : "🗑️ Delete Review"}
+                          </button>
+
+                        </div>
+
+                      )}
+
+                  </>
+
+                )}
 
               </div>
 
@@ -309,7 +994,7 @@ function BookDetails() {
         </div>
 
 
-        {/* ADD NEW REVIEW */}
+        {/* ADD REVIEW */}
 
         <div className="add-review">
 
@@ -321,14 +1006,16 @@ function BookDetails() {
 
             <select
               value={newRating}
-              onChange={(e) => setNewRating(e.target.value)}
+              onChange={(e) =>
+                setNewRating(Number(e.target.value))
+              }
             >
 
-              <option value="5">⭐⭐⭐⭐⭐ - Excellent</option>
-              <option value="4">⭐⭐⭐⭐ - Very Good</option>
-              <option value="3">⭐⭐⭐ - Good</option>
-              <option value="2">⭐⭐ - Fair</option>
-              <option value="1">⭐ - Poor</option>
+              <option value={5}>⭐⭐⭐⭐⭐ - Excellent</option>
+              <option value={4}>⭐⭐⭐⭐ - Very Good</option>
+              <option value={3}>⭐⭐⭐ - Good</option>
+              <option value={2}>⭐⭐ - Fair</option>
+              <option value={1}>⭐ - Poor</option>
 
             </select>
 
@@ -338,13 +1025,22 @@ function BookDetails() {
             <textarea
               placeholder="Share your thoughts about this book..."
               value={newReview}
-              onChange={(e) => setNewReview(e.target.value)}
+              onChange={(e) =>
+                setNewReview(e.target.value)
+              }
               required
             />
 
 
-            <button type="submit">
-              Submit Review
+            <button
+              type="submit"
+              disabled={reviewLoading}
+            >
+
+              {reviewLoading
+                ? "Submitting..."
+                : "Submit Review"}
+
             </button>
 
           </form>

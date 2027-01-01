@@ -1,24 +1,68 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../styles/Login.css";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = "Login | BOOKIFY";
   }, []);
 
-  function handleLogin(e) {
+  // LOGIN USING BACKEND
+  async function handleLogin(e) {
     e.preventDefault();
 
-    if (email === "" || password === "") {
+    if (email.trim() === "" || password === "") {
       alert("Please fill in all fields.");
       return;
     }
 
-    alert("Login successful!");
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed!");
+      }
+
+      // SAVE JWT TOKEN
+      localStorage.setItem("token", data.token);
+
+      // SAVE USER INFORMATION INCLUDING ROLE
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // NOTIFY WEBSITE THAT USER LOGGED IN
+      window.dispatchEvent(new Event("authChanged"));
+
+      alert("Login successful!");
+
+      navigate("/");
+
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -37,23 +81,31 @@ function Login() {
         <form onSubmit={handleLogin}>
 
           <label>Email Address</label>
+
           <input
             type="email"
             placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            required
           />
 
           <label>Password</label>
+
           <input
             type="password"
             placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
           />
 
-          <button type="submit" className="login-submit">
-            Login
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
 
         </form>
